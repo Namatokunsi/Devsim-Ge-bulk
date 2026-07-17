@@ -11,7 +11,105 @@ from devsim.python_packages.simple_physics import *
 from devsim import *
 from helpers import *
 
-def create_carrier_models(dev):
+def create_solution_variables(dev, region, eq):
+    """
+    Crea e inizializza le variabili di soluzione
+    nella regione specificata.
+
+    Parameters
+    ----------
+    dev : dict
+        Dizionario dispositivo.
+
+    region : str
+        Nome della regione DEVSim
+        (es. "ge" oppure "si").
+
+    eq : dict
+        Dizionario dell'equilibrio della regione.
+    """
+
+    device = dev["device"]
+
+    psi_n0 = eq["psi_n0"]
+    psi_p0 = eq["psi_p0"]
+    phi_eq = eq["phi_eq"]
+
+    # =========================
+    # psi_n
+    # =========================
+
+    node_solution(
+        device=device,
+        region=region,
+        name="psi_n"
+    )
+
+    set_node_value(
+        device=device,
+        region=region,
+        name="psi_n",
+        value=psi_n0
+    )
+
+    edge_from_node_model(
+        device=device,
+        region=region,
+        node_model="psi_n"
+    )
+
+    # =========================
+    # psi_p
+    # =========================
+
+    node_solution(
+        device=device,
+        region=region,
+        name="psi_p"
+    )
+
+    set_node_value(
+        device=device,
+        region=region,
+        name="psi_p",
+        value=psi_p0
+    )
+
+    edge_from_node_model(
+        device=device,
+        region=region,
+        node_model="psi_p"
+    )
+
+    # =========================
+    # phi
+    # =========================
+
+    node_solution(
+        device=device,
+        region=region,
+        name="phi"
+    )
+
+    set_node_value(
+        device=device,
+        region=region,
+        name="phi",
+        value=phi_eq
+    )
+
+    edge_from_node_model(
+        device=device,
+        region=region,
+        node_model="phi"
+    )
+
+    print(f"Created solution variables in region '{region}'")
+    print(f"  psi_n0 = {psi_n0:.6e}")
+    print(f"  psi_p0 = {psi_p0:.6e}")
+    print(f"  phi_eq = {phi_eq:.6e}")
+
+def create_carrier_models(dev, region):
     """
     Crea i modelli nodali delle densità di portatori:
         n = ni*exp(psi_n)
@@ -21,14 +119,13 @@ def create_carrier_models(dev):
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     # Electron density
     node_model(
         device=device,
         region=region,
         name="n",
-        equation="ni*exp(psi_n)"
+        equation="ni*exp(max(min(psi_n,40),-40))"
     )
 
     # Hole density
@@ -36,7 +133,7 @@ def create_carrier_models(dev):
         device=device,
         region=region,
         name="p",
-        equation="ni*exp(psi_p)"
+        equation="ni*exp(max(min(psi_p,40),-40))"
     )
 
     # Edge values from node models
@@ -98,14 +195,13 @@ def create_carrier_models(dev):
 
     print("Created carrier models: n, p")
 
-def create_generation_model(dev):
+def create_generation_model(dev, region):
     """
     Crea il modello di generazione ottica:
         G = G0*exp(-alpha*x)
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     node_model(
         device=device,
@@ -138,7 +234,7 @@ def create_generation_model(dev):
 
     print("Created generation model: G")
 
-def create_srh_model(dev):
+def create_srh_model(dev, region):
     """
     Crea il modello SRH a singolo livello:
 
@@ -148,7 +244,6 @@ def create_srh_model(dev):
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     # Numerator
     node_model(
@@ -184,6 +279,7 @@ def create_srh_model(dev):
 
     make_node_model(
         dev,
+        region = region,
         name="R",
         equation="R_num/R_den",
         d_n="R_dpsin",
@@ -193,7 +289,7 @@ def create_srh_model(dev):
 
     print("Created SRH recombination model: R")
 
-def create_net_generation_recombination_models(dev):
+def create_net_generation_recombination_models(dev, region):
     """
     Crea i termini nodali delle equazioni di continuità:
 
@@ -204,6 +300,7 @@ def create_net_generation_recombination_models(dev):
 
     make_node_model(
         dev,
+        region = region,
         name="Net_n",
         equation="q*(G-R)",
         d_n="-q*R_dpsin",
@@ -213,6 +310,7 @@ def create_net_generation_recombination_models(dev):
 
     make_node_model(
         dev,
+        region = region,
         name="Net_p",
         equation="q*(R-G)",
         d_n="q*R_dpsin",
@@ -222,7 +320,7 @@ def create_net_generation_recombination_models(dev):
 
     print("Created net generation/recombination models: Net_n, Net_p")
 
-def create_poisson_charge_model(dev):
+def create_poisson_charge_model(dev, region):
     """
     Crea il termine di carica per Poisson.
 
@@ -235,6 +333,7 @@ def create_poisson_charge_model(dev):
 
     make_node_model(
         dev,
+        region = region,
         name="PoissonCharge",
         equation="-q*(p-n + Nd - Na)",
         d_n="q*n",

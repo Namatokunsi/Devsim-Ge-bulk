@@ -11,8 +11,58 @@ from devsim.python_packages.simple_physics import *
 from devsim import *
 from helpers import *
 
+def define_device_parameters():
+    # =========================
+    # DEVICE / MESH PARAMETERS
+    # =========================
 
-def define_default_parameters():
+    dev = {
+
+        "device": "dev1",
+        "mesh": "mesh1",
+
+        "region_ge": "ge",
+        "region_si": "si",
+
+        "left_contact": "left",
+        "right_contact": "right",
+
+        "interface": "ge_si",
+
+        "W_Ge": 8e-4,
+        "W_Si": 2e-4,
+
+        "N_Ge": 200,
+        "N_Si": 50,
+
+
+    }
+
+    return dev
+
+def define_interface_parameters():
+    # =========================
+    # INTERFACE PARAMETERS
+    # =========================
+
+    interface_params = {
+
+        "Sn_int": 1e2,
+        "Sp_int": 1e2,
+
+        "vn_int": 1e7,
+        "vp_int": 1e7,
+
+        "Et_int": 0.0,
+        "DeltaEc": 0.05,
+        "DeltaEv": 0.41,
+
+        "Qit": 1e12
+    }
+
+    return interface_params
+
+def define_default_parameters_Ge():
     """
     Definisce i dizionari principali del modello:
 
@@ -26,15 +76,18 @@ def define_default_parameters():
     mat, dev, phys, eq : tuple of dict
     """
 
+
     # =========================
     # MATERIAL PARAMETERS
     # =========================
 
     mat = {
+
         # Fundamental constants
         "q": 1.602176634e-19,       # C
         "kT_q": 0.02585,            # V, at 300 K
         "eps0": 8.854e-14,          # F/cm
+        "T": 300,        
 
         # Germanium parameters at 300 K
         "eps_r": 16.0,
@@ -63,26 +116,7 @@ def define_default_parameters():
     mat["Dp"] = mat["mu_p"] * mat["kT_q"]                 # cm^2/s
 
 
-    # =========================
-    # DEVICE / MESH PARAMETERS
-    # =========================
-
-    dev = {
-        "device": "dev1",
-        "region": "bulk",
-        "mesh": "mesh1",
-
-        "material": "Ge",
-
-        "left_contact": "left",
-        "right_contact": "right",
-
-        # Geometry
-        "W": 8e-4,      # cm, 8 um
-
-        # Mesh
-        "N": 200
-    }
+ 
 
 
     # =========================
@@ -90,8 +124,6 @@ def define_default_parameters():
     # =========================
 
     phys = {
-        # Temperature
-        "T": 300.0,
 
         # TDD / lifetime related
         "Ntdd": 1e7,
@@ -109,16 +141,16 @@ def define_default_parameters():
         "Et_Ei": 0.02,
 
         # Optical generation
-        "G0": 1e24,      # cm^-3 s^-1
-        "alpha": 1e1,    # cm^-1
+        "G0": 0,      # cm^-3 s^-1
+        "alpha": 1e4,    # cm^-1
 
-        # Surface recombination parameters
-        # Currently defined but not yet active in Dirichlet BCs
-        "S1": 1.0,       # cm/s
-        "S2": 1e6,       # cm/s
+
 
         # Applied voltage
-        "Vapp": 0.0
+        "Vapp": 0,
+
+        #BC selection
+        "Contactmodel": "Dirichlet"
     }
 
     # Keep tau as the TDD-related lifetime, if needed elsewhere
@@ -130,7 +162,138 @@ def define_default_parameters():
 
     eq = compute_equilibrium(mat, phys)
 
-    return mat, dev, phys, eq
+    return mat, phys, eq
+
+def define_default_parameters_Si():
+    """
+    Definisce i dizionari principali del modello:
+
+        mat  -> parametri materiale Germanio
+        dev  -> geometria, mesh, nomi DEVSim
+        phys -> parametri fisici/simulazione
+        eq   -> equilibrio calcolato da compute_equilibrium(mat, phys)
+
+    Returns
+    -------
+    mat, dev, phys, eq : tuple of dict
+    """
+
+    # =========================
+    # MATERIAL PARAMETERS
+    # =========================
+
+    mat = {
+
+    # Fundamental constants
+    "q": 1.602176634e-19,       # C
+    "kT_q": 0.02585,            # V, at 300 K
+    "eps0": 8.854e-14,          # F/cm
+    "T": 300,
+
+    # =========================
+    # Silicon @ 300 K
+    # =========================
+
+    "eps_r": 11.7,
+
+    "Eg": 1.12,               # eV
+    "chi": 4.05,              # eV
+
+    "Nc": 2.8e19,             # cm^-3
+    "Nv": 1.04e19,            # cm^-3
+
+    "ni": 1.0e10,             # cm^-3
+
+    "mu_n": 1350.0,           # cm^2/Vs
+    "mu_p": 480.0,            # cm^2/Vs
+
+    # opzionali
+    "mn_eff": 1.08,
+    "mp_eff": 0.56,
+
+    "lattice_a": 5.431e-8,    # cm
+    "thermal_conductivity": 1.5, # W/cmK
+    }
+
+    # Derived material quantities
+    mat["Permittivity"] = mat["eps_r"] * mat["eps0"]      # F/cm
+    mat["Dn"] = mat["mu_n"] * mat["kT_q"]                 # cm^2/s
+    mat["Dp"] = mat["mu_p"] * mat["kT_q"]                 # cm^2/s
+
+
+    # =========================
+    # DEVICE / MESH PARAMETERS
+    # =========================
+
+    dev = {
+
+        "device": "dev1",
+        "mesh": "mesh1",
+
+        "region_ge": "ge",
+        "region_si": "si",
+
+        "left_contact": "left",
+        "right_contact": "right",
+
+        "interface": "ge_si",
+
+        "W_Ge": 8e-4,
+        "W_Si": 2e-4,
+
+        "N_Ge": 200,
+        "N_Si": 50,
+    }
+
+
+    # =========================
+    # PHYSICS / SIMULATION PARAMETERS
+    # =========================
+
+    phys = {
+        # Temperature
+        "T": 300.0,
+
+        # TDD / lifetime related
+        "Ntdd": 1e7,
+        "tau_tdd": 0.7 / 3e7,
+
+        # Doping
+        "Nd": 1e17,
+        "Na": 0,
+
+        # SRH lifetimes
+        "tau_n": 2e-8,
+        "tau_p": 2e-8,
+
+        # Trap energy relative to intrinsic level
+        "Et_Ei": 0.02,
+
+        # Optical generation
+        "G0": 0,      # cm^-3 s^-1
+        "alpha": 1e4,    # cm^-1
+
+
+
+
+        # Applied voltage
+        "Vapp": 1,
+
+        #BC selection
+        "Contactmodel": "Dirichlet"
+    }
+
+    # Keep tau as the TDD-related lifetime, if needed elsewhere
+    phys["tau"] = phys["tau_tdd"]
+
+    # =========================
+    # EQUILIBRIUM
+    # =========================
+
+    eq = compute_equilibrium(mat, phys)
+
+    return mat, phys, eq
+
 
 def compute_equilibrium(mat, phys):
     ni = mat["ni"]
@@ -202,7 +365,6 @@ def set_all_parameters(device, region, mat, phys, eq):
     set_parameter(device=device, region=region, name="Dn", value=mat["Dn"])
     set_parameter(device=device, region=region, name="Dp", value=mat["Dp"])
 
-    set_parameter(device=device, region=region, name="Vt", value=mat["kT_q"])
 
     # =========================
     # EQUILIBRIUM PARAMETERS
@@ -245,20 +407,59 @@ def set_all_parameters(device, region, mat, phys, eq):
     set_parameter(device=device, region=region, name="G0", value=phys["G0"])
     set_parameter(device=device, region=region, name="alpha", value=phys["alpha"])
 
+def set_device_parameters(device, mat_ge, mat_si):
     # =========================
-    # DEVICE-LEVEL PARAMETERS
-    # =========================
-
-    set_parameter(device=device, name="q", value=mat["q"])
-
-    # =========================
-    # SURFACE PARAMETERS
+    # DEVICE PARAMETERS
     # =========================
 
-    set_parameter(device=device, name="S1", value=phys["S1"])
-    set_parameter(device=device, name="S2", value=phys["S2"])
+    set_parameter(device=device, name="T", value=mat_ge["T"])
+    set_parameter(device=device, name="q", value=mat_ge["q"])
+    set_parameter(device=device, name="eps0", value=mat_ge["eps0"])
+    set_parameter(device=device, name="Vt", value=mat_ge["kT_q"])
 
-def set_bias(dev, eq, Vapp):
+    ni_int = np.sqrt(mat_ge["ni"] * mat_si["ni"])
+    set_parameter(device=device, name="ni_int", value=ni_int)
+    set_parameter(device=device,  name="ni_ge", value=mat_ge["ni"])
+    set_parameter(device=device,  name="ni_si", value=mat_si["ni"])
+    set_parameter(device=device, name="gamma", value=1)
+
+
+def set_interface_parameters(device, interface_params):
+    """
+    Imposta i parametri dell'interfaccia Ge-Si.
+
+    Parameters
+    ----------
+    device : str
+        Nome del dispositivo DEVSim.
+    interface : str
+        Nome dell'interfaccia DEVSim.
+    mat : dict
+        Dizionario dei parametri del materiale.
+    phys : dict
+        Dizionario dei parametri fisici/simulazione.
+    """
+
+    # =========================
+    # INTERFACE PARAMETERS
+    # =========================
+
+    set_parameter(device=device, name="vn_int", value=interface_params["vn_int"])
+    set_parameter(device=device, name="vp_int", value=interface_params["vp_int"])
+
+    set_parameter(device=device, name="Sn_int", value=interface_params["Sn_int"])
+    set_parameter(device=device, name="Sp_int", value=interface_params["Sp_int"])
+
+    set_parameter(device=device, name="Et_int", value=interface_params["Et_int"])
+    
+    set_parameter(device=device, name="DeltaEc", value=interface_params["DeltaEc"])
+    set_parameter(device=device, name="DeltaEv", value=interface_params["DeltaEv"])
+    set_parameter(device=device, name="Qit", value=interface_params["Qit"])
+
+
+
+
+def set_bias(dev, region, eq, Vapp):
     """
     Aggiorna il bias applicato modificando V_right.
 
@@ -266,9 +467,7 @@ def set_bias(dev, eq, Vapp):
         V_left  = phi_eq
         V_right = phi_eq + Vapp
     """
-
     device = dev["device"]
-    region = dev["region"]
 
     V_left = eq["phi_eq"]
     V_right = eq["phi_eq"] + Vapp

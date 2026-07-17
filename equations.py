@@ -15,7 +15,7 @@ from helpers import *
 # EQUATIONS
 # =========================
 
-def create_equations(dev):
+def create_equations(dev, region):
     """
     Crea le tre equazioni bulk del modello:
 
@@ -36,7 +36,6 @@ def create_equations(dev):
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     # =========================
     # Electron continuity equation

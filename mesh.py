@@ -14,138 +14,115 @@ from helpers import *
 
 def create_mesh_and_device(dev):
     """
-    Crea mesh 1D, contatti, regione e device DEVSim.
+    Crea una mesh 1D composta da:
 
-    Parameters
-    ----------
-    dev : dict
-        Dizionario contenente:
-        - device
-        - region
-        - mesh
-        - W
-        - N
-        - material
-        - left_contact
-        - right_contact
+        left contact
+            |
+            Ge
+            |
+         Ge/Si interface
+            |
+            Si
+            |
+        right contact
     """
 
-    device = dev["device"]
-    region = dev["region"]
     mesh = dev["mesh"]
 
-    W = dev["W"]
-    N = dev["N"]
+    W_Ge = dev["W_Ge"]
+    W_Si = dev["W_Si"]
 
-    material = dev.get("material", "Ge")
-    left_contact = dev.get("left_contact", "left")
-    right_contact = dev.get("right_contact", "right")
-
-    dx_target = W / (N - 1) 
-
-    # =========================
-    # MESH 1D
-    # =========================
+    N_Ge = dev["N_Ge"]
+    N_Si = dev["N_Si"]
 
     create_1d_mesh(mesh=mesh)
 
-    # Left boundary
+    # ==================================================
+    # MESH LINES
+    # ==================================================
+
     add_1d_mesh_line(
         mesh=mesh,
         pos=0.0,
-        tag=left_contact,
-        ps=dx_target
+        ps=W_Ge / N_Ge,
+        tag="left"
     )
 
-    # Internal nodes
-    for i in range(1, N - 1):
-        x_i = W * i / (N - 1)
-
-        add_1d_mesh_line(
-            mesh=mesh,
-            pos=x_i,
-            ps=dx_target
-        )
-
-    # Right boundary
     add_1d_mesh_line(
         mesh=mesh,
-        pos=W,
-        tag=right_contact,
-        ps=dx_target
+        pos=W_Ge,
+        ps=min(W_Ge/N_Ge, W_Si/N_Si),
+        tag="interface"
     )
 
-    # =========================
+    add_1d_mesh_line(
+        mesh=mesh,
+        pos=W_Ge + W_Si,
+        ps=W_Si / N_Si,
+        tag="right"
+    )
+
+    # ==================================================
     # CONTACTS
-    # =========================
+    # ==================================================
 
     add_1d_contact(
         mesh=mesh,
-        name=left_contact,
-        tag=left_contact,
+        name=dev["left_contact"],
+        tag="left",
         material="metal"
     )
 
     add_1d_contact(
         mesh=mesh,
-        name=right_contact,
-        tag=right_contact,
+        name=dev["right_contact"],
+        tag="right",
         material="metal"
     )
 
-    # =========================
-    # REGION
-    # =========================
+    # ==================================================
+    # INTERFACE
+    # ==================================================
+
+    add_1d_interface(
+        mesh=mesh,
+        name=dev["interface"],
+        tag="interface"
+    )
+
+    # ==================================================
+    # REGIONS
+    # ==================================================
 
     add_1d_region(
         mesh=mesh,
-        material=material,
-        region=region,
-        tag1=left_contact,
-        tag2=right_contact
+        material="Ge",
+        region=dev["region_ge"],
+        tag1="left",
+        tag2="interface"
     )
 
-    # =========================
-    # FINALIZE
-    # =========================
+    add_1d_region(
+        mesh=mesh,
+        material="Si",
+        region=dev["region_si"],
+        tag1="interface",
+        tag2="right"
+    )
+
+    # ==================================================
+    # DEVICE
+    # ==================================================
 
     finalize_mesh(mesh=mesh)
-    create_device(mesh=mesh, device=device)
 
-    print("Created 1D device")
-    print("  device =", device)
-    print("  region =", region)
-    print("  mesh   =", mesh)
-    print("  W      =", W, "cm")
-    print("  N      =", N)
-    print("  dx     ≈", W / (N - 1), "cm")
+    create_device(
+        mesh=mesh,
+        device=dev["device"]
+    )
 
-def create_solution_variables(dev, eq):
-
-    psi_n0 = eq["psi_n0"]
-    psi_p0 = eq["psi_p0"]
-    phi_eq = eq["phi_eq"]
-    
-    device = dev["device"]
-    region = dev["region"]
-
-    
-    node_solution(device=device, region=region, name="psi_n")
-    set_node_value(device=device, region=region, name="psi_n", value = psi_n0)
-    edge_from_node_model(device=device, region=region, node_model="psi_n")
-    
-    
-    node_solution(device=device, region=region, name="psi_p")
-    edge_from_node_model(device=device, region=region, node_model="psi_p")
-    set_node_value(device=device, region=region, name="psi_p", value = psi_p0)
-    
-    
-    node_solution(device=device, region=region, name="phi")
-    edge_from_node_model(device=device, region=region, node_model="phi")
-    set_node_value(device=device, region=region, name="phi", value = phi_eq)
-
-    print("Created solution variables")
-    print(f"  psi_n initial value = {eq['psi_n0']:.6e}")
-    print(f"  psi_p initial value = {eq['psi_p0']:.6e}")
-    print(f"  phi   initial value = {eq['phi_eq']:.6e} V")
-
+    print("Created mesh and device")
+    print(f"  Ge thickness = {W_Ge:.3e} cm")
+    print(f"  Si thickness = {W_Si:.3e} cm")
+    print(get_region_list(device=dev["device"]))
+    print(get_interface_list(device=dev["device"]))

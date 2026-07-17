@@ -11,7 +11,7 @@ from devsim.python_packages.simple_physics import *
 from devsim import *
 from helpers import *
 
-def create_electric_field_model(dev):
+def create_electric_field_model(dev, region):
     """
     Crea il modello edge del campo elettrico:
 
@@ -21,6 +21,7 @@ def create_electric_field_model(dev):
 
     make_edge_model(
         dev,
+        region=region,
         name="Efield",
         equation="-(phi@n1 - phi@n0)/EdgeLength",
         d_phi0="1/EdgeLength",
@@ -29,7 +30,7 @@ def create_electric_field_model(dev):
 
     print("Created edge model: Efield")
     
-def create_poisson_edge_flux_model(dev):
+def create_poisson_edge_flux_model(dev, region):
     """
     Crea il flusso edge per l'equazione di Poisson:
 
@@ -42,6 +43,7 @@ def create_poisson_edge_flux_model(dev):
 
     make_edge_model(
         dev,
+        region=region,
         name="PoissonEdgeFlux",
         equation="Permittivity*(phi@n0 - phi@n1)/EdgeLength",
         d_phi0="Permittivity/EdgeLength",
@@ -50,7 +52,7 @@ def create_poisson_edge_flux_model(dev):
 
     print("Created edge model: PoissonEdgeFlux")
 
-def create_sg_voltage_drop_model(dev):
+def create_sg_voltage_drop_model(dev, region):
     """
     Crea il potential drop adimensionale usato da Scharfetter-Gummel:
 
@@ -58,7 +60,6 @@ def create_sg_voltage_drop_model(dev):
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     edge_model(
         device=device,
@@ -89,7 +90,7 @@ def create_sg_voltage_drop_model(dev):
 
     print("Created edge model: vdiff")
 
-def create_electron_sg_current_model(dev):
+def create_electron_sg_current_model(dev, region):
     """
     Crea la corrente elettronica Scharfetter-Gummel:
 
@@ -103,46 +104,62 @@ def create_electron_sg_current_model(dev):
     """
 
     device = dev["device"]
-    region = dev["region"]
 
-    Jn_SG = (
+
+    Bp = "diff(B(vdiff),vdiff)"
+
+    Jn = (
         "q*mu_n*Vt/EdgeLength*("
         "ni*exp(max(min(psi_n@n1,40),-40))*B(-vdiff)"
-        " - "
+        "-"
         "ni*exp(max(min(psi_n@n0,40),-40))*B(vdiff)"
         ")"
     )
 
-    edge_model(
-        device=device,
-        region=region,
+    dJn_dpsin0 = (
+        "-q*mu_n*Vt/EdgeLength*"
+        "ni*exp(max(min(psi_n@n0,40),-40))*B(vdiff)"
+    )
+
+    dJn_dpsin1 = (
+        "+q*mu_n*Vt/EdgeLength*"
+        "ni*exp(max(min(psi_n@n1,40),-40))*B(-vdiff)"
+    )
+
+    dJn_dphi0 = (
+        "q*mu_n/EdgeLength*("
+        "-ni*exp(max(min(psi_n@n1,40),-40))*(" + Bp + ")"
+        "-"
+        "ni*exp(max(min(psi_n@n0,40),-40))*(" + Bp + ")"
+        ")"
+    )
+
+    dJn_dphi1 = (
+        "q*mu_n/EdgeLength*("
+        "+ni*exp(max(min(psi_n@n1,40),-40))*(" + Bp + ")"
+        "+"
+        "ni*exp(max(min(psi_n@n0,40),-40))*(" + Bp + ")"
+        ")"
+    )
+
+    make_edge_model(
+        dev,
+        region = region,
         name="Jn",
-        equation=Jn_SG
+        equation=Jn,
+        d_n0=dJn_dpsin0,
+        d_n1=dJn_dpsin1,
+        d_p0="0",
+        d_p1="0",
+        d_phi0=dJn_dphi0,
+        d_phi1=dJn_dphi1,
     )
-
-    CreateEdgeModelDerivatives(
-        device,
-        region,
-        "Jn",
-        Jn_SG,
-        "psi_n"
-    )
-
-    CreateEdgeModelDerivatives(
-        device,
-        region,
-        "Jn",
-        Jn_SG,
-        "phi"
-    )
-
-    # Jn non dipende direttamente da psi_p
-    edge_model(device=device, region=region, name="Jn:psi_p@n0", equation="0")
-    edge_model(device=device, region=region, name="Jn:psi_p@n1", equation="0")
 
     print("Created edge model: Jn")
 
-def create_hole_sg_current_model(dev):
+    print("Created edge model: Jn")
+
+def create_hole_sg_current_model(dev, region):
     """
     Crea la corrente lacunare Scharfetter-Gummel:
 
@@ -155,42 +172,55 @@ def create_hole_sg_current_model(dev):
     La forma con clipping evita overflow durante stress test.
     """
 
-    device = dev["device"]
-    region = dev["region"]
+    Bp = "diff(B(vdiff),vdiff)"
 
-    Jp_SG = (
+    Jp = (
         "q*mu_p*Vt/EdgeLength*("
-        "ni*exp(psi_p@n0)*B(-vdiff)"
-        " - "
-        "ni*exp(psi_p@n1)*B(vdiff)"
+        "ni*exp(max(min(psi_p@n0,40),-40))*B(-vdiff)"
+        "-"
+        "ni*exp(max(min(psi_p@n1,40),-40))*B(vdiff)"
         ")"
     )
 
-    edge_model(
-        device=device,
+    dJp_dpsip0 = (
+        "+q*mu_p*Vt/EdgeLength*"
+        "ni*exp(max(min(psi_p@n0,40),-40))*B(-vdiff)"
+    )
+
+    dJp_dpsip1 = (
+        "-q*mu_p*Vt/EdgeLength*"
+        "ni*exp(max(min(psi_p@n1,40),-40))*B(vdiff)"
+    )
+
+    dJp_dphi0 = (
+        "q*mu_p/EdgeLength*("
+        "-ni*exp(max(min(psi_p@n0,40),-40))*(" + Bp + ")"
+        "-"
+        "ni*exp(max(min(psi_p@n1,40),-40))*(" + Bp + ")"
+        ")"
+    )
+
+    dJp_dphi1 = (
+        "q*mu_p/EdgeLength*("
+        "+ni*exp(max(min(psi_p@n0,40),-40))*(" + Bp + ")"
+        "+"
+        "ni*exp(max(min(psi_p@n1,40),-40))*(" + Bp + ")"
+        ")"
+    )
+
+    make_edge_model(
+        dev,
         region=region,
         name="Jp",
-        equation=Jp_SG
+        equation=Jp,
+        d_n0="0",
+        d_n1="0",
+        d_p0=dJp_dpsip0,
+        d_p1=dJp_dpsip1,
+        d_phi0=dJp_dphi0,
+        d_phi1=dJp_dphi1,
     )
 
-    CreateEdgeModelDerivatives(
-        device,
-        region,
-        "Jp",
-        Jp_SG,
-        "psi_p"
-    )
-
-    CreateEdgeModelDerivatives(
-        device,
-        region,
-        "Jp",
-        Jp_SG,
-        "phi"
-    )
-
-    # Jp non dipende direttamente da psi_n
-    edge_model(device=device, region=region, name="Jp:psi_n@n0", equation="0")
-    edge_model(device=device, region=region, name="Jp:psi_n@n1", equation="0")
+    print("Created edge model: Jp")
 
     print("Created edge model: Jp")

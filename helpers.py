@@ -9,14 +9,13 @@ from devsim import *
 
 # Define Helper Functions
 
-def make_node_model(dev, name, equation, d_n="0", d_p="0", d_phi="0"):
+def make_node_model(dev, region, name, equation, d_n="0", d_p="0", d_phi="0"):
     """
     Crea un node model e le sue derivate rispetto a:
         psi_n, psi_p, phi
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     node_model(
         device=device,
@@ -47,7 +46,7 @@ def make_node_model(dev, name, equation, d_n="0", d_p="0", d_phi="0"):
     )
 
 
-def make_edge_model(dev, name, equation, d_n0="0", d_n1="0", d_p0="0", d_p1="0", d_phi0="0", d_phi1="0",):
+def make_edge_model(dev, region, name, equation, d_n0="0", d_n1="0", d_p0="0", d_p1="0", d_phi0="0", d_phi1="0",):
     """
     Crea un edge model e le sue derivate rispetto a:
         psi_n@n0, psi_n@n1
@@ -56,7 +55,6 @@ def make_edge_model(dev, name, equation, d_n0="0", d_n1="0", d_p0="0", d_p1="0",
     """
 
     device = dev["device"]
-    region = dev["region"]
 
     edge_model(
         device=device,
