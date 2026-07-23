@@ -11,7 +11,7 @@ from devsim.python_packages.simple_physics import *
 from devsim import *
 from helpers import *
 
-def create_solution_variables(dev, region, eq):
+def create_solution_variables(dev, region_params):
     """
     Crea e inizializza le variabili di soluzione
     nella regione specificata.
@@ -29,11 +29,13 @@ def create_solution_variables(dev, region, eq):
         Dizionario dell'equilibrio della regione.
     """
 
-    device = dev["device"]
+    device = dev.name
+    region = region_params.name
+    eq = region_params.eq
 
-    psi_n0 = eq["psi_n0"]
-    psi_p0 = eq["psi_p0"]
-    phi_eq = eq["phi_eq"]
+    psi_n0 = eq.psi_n0
+    psi_p0 = eq.psi_p0
+    phi_eq = eq.phi_eq
 
     # =========================
     # psi_n
@@ -109,7 +111,18 @@ def create_solution_variables(dev, region, eq):
     print(f"  psi_p0 = {psi_p0:.6e}")
     print(f"  phi_eq = {phi_eq:.6e}")
 
-def create_carrier_models(dev, region):
+def create_nodes_models(dev, region_name):
+
+    create_carrier_models(dev, region_name)
+    create_generation_model(dev,region_name)
+    create_srh_model(dev, region_name)
+    create_net_generation_recombination_models(dev, region_name)
+    create_poisson_charge_model(dev, region_name)
+
+
+    
+
+def create_carrier_models(dev, region_name):
     """
     Crea i modelli nodali delle densità di portatori:
         n = ni*exp(psi_n)
@@ -118,14 +131,15 @@ def create_carrier_models(dev, region):
     e le derivate necessarie per Newton.
     """
 
-    device = dev["device"]
+    device = dev.name
+    region = region_name
 
     # Electron density
     node_model(
         device=device,
         region=region,
         name="n",
-        equation="ni*exp(max(min(psi_n,40),-40))"
+        equation="ni*exp(psi_n)"
     )
 
     # Hole density
@@ -133,7 +147,7 @@ def create_carrier_models(dev, region):
         device=device,
         region=region,
         name="p",
-        equation="ni*exp(max(min(psi_p,40),-40))"
+        equation="ni*exp(psi_p)"
     )
 
     # Edge values from node models
@@ -201,7 +215,7 @@ def create_generation_model(dev, region):
         G = G0*exp(-alpha*x)
     """
 
-    device = dev["device"]
+    device = dev.name
 
     node_model(
         device=device,
@@ -243,7 +257,7 @@ def create_srh_model(dev, region):
     con derivate rispetto a psi_n e psi_p.
     """
 
-    device = dev["device"]
+    device = dev.name
 
     # Numerator
     node_model(
@@ -278,7 +292,7 @@ def create_srh_model(dev, region):
     )
 
     make_node_model(
-        dev,
+        device = device,
         region = region,
         name="R",
         equation="R_num/R_den",
@@ -297,9 +311,10 @@ def create_net_generation_recombination_models(dev, region):
         Net_p = q*(R - G)
 
     """
+    device = dev.name
 
     make_node_model(
-        dev,
+        device = device,
         region = region,
         name="Net_n",
         equation="q*(G-R)",
@@ -309,7 +324,7 @@ def create_net_generation_recombination_models(dev, region):
     )
 
     make_node_model(
-        dev,
+        device = device,
         region = region,
         name="Net_p",
         equation="q*(R-G)",
@@ -330,9 +345,10 @@ def create_poisson_charge_model(dev, region):
     Quindi:
         PoissonCharge = -q*(p - n + Nd - Na)
     """
+    device = dev.name
 
     make_node_model(
-        dev,
+        device = device,
         region = region,
         name="PoissonCharge",
         equation="-q*(p-n + Nd - Na)",

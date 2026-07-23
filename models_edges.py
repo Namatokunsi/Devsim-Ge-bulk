@@ -11,16 +11,26 @@ from devsim.python_packages.simple_physics import *
 from devsim import *
 from helpers import *
 
-def create_electric_field_model(dev, region):
+def create_edge_models(dev, region_name):
+    create_electric_field_model(dev,region_name)
+    create_poisson_edge_flux_model(dev,region_name)
+    create_sg_voltage_drop_model(dev, region_name)
+    create_electron_sg_current_model(dev,region_name)
+    create_hole_sg_current_model(dev,region_name)
+
+
+def create_electric_field_model(dev, region_name):
     """
     Crea il modello edge del campo elettrico:
 
         Efield = -(phi@n1 - phi@n0)/EdgeLength
                =  (phi@n0 - phi@n1)/EdgeLength
     """
+    device = dev.name
+    region = region_name
 
     make_edge_model(
-        dev,
+        device = device,
         region=region,
         name="Efield",
         equation="-(phi@n1 - phi@n0)/EdgeLength",
@@ -30,7 +40,7 @@ def create_electric_field_model(dev, region):
 
     print("Created edge model: Efield")
     
-def create_poisson_edge_flux_model(dev, region):
+def create_poisson_edge_flux_model(dev, region_name):
     """
     Crea il flusso edge per l'equazione di Poisson:
 
@@ -41,8 +51,11 @@ def create_poisson_edge_flux_model(dev, region):
         Efield = (phi@n0 - phi@n1)/EdgeLength
     """
 
+    device = dev.name
+    region = region_name
+
     make_edge_model(
-        dev,
+        device = device,
         region=region,
         name="PoissonEdgeFlux",
         equation="Permittivity*(phi@n0 - phi@n1)/EdgeLength",
@@ -52,14 +65,15 @@ def create_poisson_edge_flux_model(dev, region):
 
     print("Created edge model: PoissonEdgeFlux")
 
-def create_sg_voltage_drop_model(dev, region):
+def create_sg_voltage_drop_model(dev, region_name):
     """
     Crea il potential drop adimensionale usato da Scharfetter-Gummel:
 
         vdiff = (phi@n0 - phi@n1)/Vt
     """
 
-    device = dev["device"]
+    device = dev.name
+    region = region_name
 
     edge_model(
         device=device,
@@ -90,7 +104,7 @@ def create_sg_voltage_drop_model(dev, region):
 
     print("Created edge model: vdiff")
 
-def create_electron_sg_current_model(dev, region):
+def create_electron_sg_current_model(dev, region_name):
     """
     Crea la corrente elettronica Scharfetter-Gummel:
 
@@ -103,7 +117,8 @@ def create_electron_sg_current_model(dev, region):
     La forma con clipping evita overflow durante stress test.
     """
 
-    device = dev["device"]
+    device = dev.name
+    region = region_name
 
 
     Bp = "diff(B(vdiff),vdiff)"
@@ -143,7 +158,7 @@ def create_electron_sg_current_model(dev, region):
     )
 
     make_edge_model(
-        dev,
+        device = device,
         region = region,
         name="Jn",
         equation=Jn,
@@ -159,7 +174,7 @@ def create_electron_sg_current_model(dev, region):
 
     print("Created edge model: Jn")
 
-def create_hole_sg_current_model(dev, region):
+def create_hole_sg_current_model(dev, region_name):
     """
     Crea la corrente lacunare Scharfetter-Gummel:
 
@@ -171,6 +186,9 @@ def create_hole_sg_current_model(dev, region):
 
     La forma con clipping evita overflow durante stress test.
     """
+    
+    device = dev.name
+    region = region_name
 
     Bp = "diff(B(vdiff),vdiff)"
 
@@ -209,7 +227,7 @@ def create_hole_sg_current_model(dev, region):
     )
 
     make_edge_model(
-        dev,
+        device = device,
         region=region,
         name="Jp",
         equation=Jp,

@@ -12,7 +12,7 @@ from devsim import *
 from helpers import *
 
 
-def create_mesh_and_device(dev):
+def create_mesh_and_device(device):
     """
     Crea una mesh 1D composta da:
 
@@ -27,13 +27,13 @@ def create_mesh_and_device(dev):
         right contact
     """
 
-    mesh = dev["mesh"]
+    mesh = "mesh"
 
-    W_Ge = dev["W_Ge"]
-    W_Si = dev["W_Si"]
+    W_Ge = device.ge_region.width
+    W_Si = device.si_region.width
 
-    N_Ge = dev["N_Ge"]
-    N_Si = dev["N_Si"]
+    N_Ge = device.ge_region.N
+    N_Si = device.si_region.N
 
     create_1d_mesh(mesh=mesh)
 
@@ -68,14 +68,14 @@ def create_mesh_and_device(dev):
 
     add_1d_contact(
         mesh=mesh,
-        name=dev["left_contact"],
+        name=device.left_contact.name,
         tag="left",
         material="metal"
     )
 
     add_1d_contact(
         mesh=mesh,
-        name=dev["right_contact"],
+        name=device.right_contact.name,
         tag="right",
         material="metal"
     )
@@ -86,7 +86,7 @@ def create_mesh_and_device(dev):
 
     add_1d_interface(
         mesh=mesh,
-        name=dev["interface"],
+        name=device.interface.name,
         tag="interface"
     )
 
@@ -97,7 +97,7 @@ def create_mesh_and_device(dev):
     add_1d_region(
         mesh=mesh,
         material="Ge",
-        region=dev["region_ge"],
+        region=device.ge_region.name,
         tag1="left",
         tag2="interface"
     )
@@ -105,7 +105,7 @@ def create_mesh_and_device(dev):
     add_1d_region(
         mesh=mesh,
         material="Si",
-        region=dev["region_si"],
+        region=device.si_region.name,
         tag1="interface",
         tag2="right"
     )
@@ -118,11 +118,11 @@ def create_mesh_and_device(dev):
 
     create_device(
         mesh=mesh,
-        device=dev["device"]
+        device=device.name
     )
 
     print("Created mesh and device")
     print(f"  Ge thickness = {W_Ge:.3e} cm")
     print(f"  Si thickness = {W_Si:.3e} cm")
-    print(get_region_list(device=dev["device"]))
-    print(get_interface_list(device=dev["device"]))
+    print(get_region_list(device=device.name))
+    print(get_interface_list(device=device.name))

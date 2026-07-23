@@ -15,7 +15,7 @@ from helpers import *
 # EQUATIONS
 # =========================
 
-def create_equations(dev, region):
+def create_equations(dev, region_name):
     """
     Crea le tre equazioni bulk del modello:
 
@@ -35,7 +35,8 @@ def create_equations(dev, region):
             edge_model    = PoissonEdgeFlux
     """
 
-    device = dev["device"]
+    device = dev.name
+    region = region_name
 
     # =========================
     # Electron continuity equation
